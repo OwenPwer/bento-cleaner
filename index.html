@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bento Cleaner</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <!-- ================= MAIN WINDOW ================= -->
+    <div id="view-main" class="view hidden">
+      <div class="app-shell">
+        <header class="titlebar" data-tauri-drag-region>
+          <div class="brand" data-tauri-drag-region>
+            <div class="brand-mark" data-tauri-drag-region>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                data-tauri-drag-region
+              >
+                <rect x="3" y="3" width="8" height="8" rx="2" />
+                <rect x="13" y="3" width="8" height="5" rx="2" />
+                <rect x="13" y="10" width="8" height="11" rx="2" />
+                <rect x="3" y="13" width="8" height="8" rx="2" />
+              </svg>
+            </div>
+            <div class="brand-text" data-tauri-drag-region>
+              <span class="brand-row" data-tauri-drag-region>
+                <span class="dot active" id="main-dot" title="Autopilot active"></span>
+                <span class="brand-name" data-tauri-drag-region>Bento Cleaner</span>
+              </span>
+              <span class="brand-author" data-tauri-drag-region>by OwenPers</span>
+            </div>
+          </div>
+          <div class="titlebar-right">
+            <button class="shield-btn" id="exclusions-btn" data-i18n-title="exclBtnTitle" title="Exclusions">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+              <span id="excl-count">0</span>
+            </button>
+            <div class="lang-switch" id="lang-switch" role="group" aria-label="Language">
+              <button class="lang-btn" data-lang="ru" title="Русский">RU</button>
+              <button class="lang-btn" data-lang="en" title="English">EN</button>
+            </div>
+            <div class="win-controls">
+              <button class="win-btn" id="win-min" title="Minimize" data-i18n-title="winMin">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <path d="M5 12h14" />
+                </svg>
+              </button>
+              <button class="win-btn close" id="win-close" title="Hide to tray" data-i18n-title="winClose">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <nav class="tabs">
+          <button class="tab active" data-tab="sweep">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="3" width="20" height="14" rx="2" />
+              <path d="M8 21h8M12 17v4" />
+            </svg>
+            <span data-i18n="tabSweep">Desktop Sweep</span>
+          </button>
+          <button class="tab" data-tab="vpn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+            <span data-i18n="tabVpn">VPN Audit</span>
+          </button>
+          <button class="tab" data-tab="cache">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <ellipse cx="12" cy="5" rx="9" ry="3" />
+              <path d="M3 5v6c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+              <path d="M3 11v6c0 1.66 4 3 9 3s9-1.34 9-3v-6" />
+            </svg>
+            <span data-i18n="tabCache">Smart Cache</span>
+          </button>
+          <button class="tab" data-tab="large">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 12H2" />
+              <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+              <path d="M6 16h.01M10 16h.01" />
+            </svg>
+            <span data-i18n="tabLarge">Large Files</span>
+          </button>
+        </nav>
+
+        <main class="content">
+          <!-- ===== DESKTOP SWEEP ===== -->
+          <section class="tab-panel active" id="tab-sweep">
+            <div class="action-bar">
+              <span class="action-summary" id="sweep-summary"></span>
+              <div class="panel-actions">
+                <button class="btn ghost" id="sweep-scan" data-i18n="btnScan">Scan</button>
+                <button class="btn primary" id="sweep-run" disabled data-i18n="sweepRun">Sweep</button>
+              </div>
+            </div>
+
+            <div class="bento-card list-box" id="sweep-list">
+              <div class="empty" data-i18n="sweepScanning">Scanning Desktop…</div>
+            </div>
+
+            <div class="panel-msg" id="sweep-msg"></div>
+          </section>
+
+          <!-- ===== VPN AUDIT ===== -->
+          <section class="tab-panel" id="tab-vpn">
+            <div class="action-bar">
+              <span class="action-summary" id="vpn-summary"></span>
+              <div class="panel-actions">
+                <button class="btn primary" id="vpn-run" data-i18n="vpnRun">Run Audit</button>
+              </div>
+            </div>
+
+            <div class="bento-card list-box" id="vpn-list">
+              <div class="empty">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" />
+                </svg>
+                <span data-i18n="vpnInitial">Run an audit to look for third-party VPN and proxy traces.</span>
+              </div>
+            </div>
+
+            <div class="panel-msg" id="vpn-msg"></div>
+          </section>
+
+          <!-- ===== SMART CACHE ===== -->
+          <section class="tab-panel" id="tab-cache">
+            <div class="action-bar">
+              <span class="action-summary" id="cache-summary"></span>
+              <div class="panel-actions">
+                <button class="btn ghost" id="cache-scan" data-i18n="cacheScan">Scan</button>
+                <button class="btn primary" id="cache-clean" disabled data-i18n="cacheClean">Clean Selected</button>
+              </div>
+            </div>
+
+            <div class="bento-card list-box" id="cache-list">
+              <div class="empty" data-i18n="cacheMeasuring">Measuring cache sizes…</div>
+            </div>
+
+            <div class="panel-msg" id="cache-msg"></div>
+          </section>
+
+          <!-- ===== LARGE FILES ===== -->
+          <section class="tab-panel" id="tab-large">
+            <div class="action-bar">
+              <span class="action-summary" id="large-summary"></span>
+              <div class="panel-actions">
+                <div class="seg" id="large-scope" role="group">
+                  <button class="seg-btn active" data-scope="user" data-i18n="largeScopeUser">User folder</button>
+                  <button class="seg-btn" data-scope="drive" data-i18n="largeScopeDrive">C:\ drive</button>
+                </div>
+                <button class="btn primary" id="large-scan" data-i18n="largeScan">Scan</button>
+              </div>
+            </div>
+
+            <div class="bento-card list-box" id="large-list">
+              <div class="empty">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 12H2" />
+                  <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+                  <path d="M6 16h.01M10 16h.01" />
+                </svg>
+                <span data-i18n="largeInitial">Scan to find files over 200 MB.</span>
+              </div>
+            </div>
+
+            <div class="panel-msg" id="large-msg"></div>
+          </section>
+        </main>
+
+        <footer class="statusbar">
+          <button class="quarantine-link" id="quarantine-link" data-i18n-title="footerQuarantineTitle" title="Empty _To_Delete">
+            <span id="quarantine-text">_To_Delete: 0 items · Empty</span>
+          </button>
+        </footer>
+      </div>
+
+      <!-- ================= EXCLUSIONS MODAL ================= -->
+      <div class="modal-overlay hidden" id="excl-modal">
+        <div class="modal" role="dialog" aria-modal="true">
+          <div class="modal-head">
+            <h2 class="modal-title" data-i18n="exclTitle">Exclusions</h2>
+            <button class="mini-btn" id="excl-close" data-i18n-title="modalClose" title="Close">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </div>
+          <p class="modal-desc" data-i18n="exclDesc">
+            Folders and files here are never scanned, moved or cleaned.
+          </p>
+          <div class="excl-list" id="excl-list"></div>
+          <div class="modal-actions">
+            <button class="btn ghost" id="excl-add-folder" data-i18n="exclAddFolder">Add folder…</button>
+            <button class="btn ghost" id="excl-add-file" data-i18n="exclAddFile">Add file…</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= TRAY MENU ================= -->
+    <div id="view-menu" class="view hidden">
+      <div class="bento-card menu-card">
+        <div class="status-row">
+          <span id="status-dot" class="dot active"></span>
+          <div class="status-text-wrap">
+            <span class="status-title">Bento Cleaner</span>
+            <span id="status-sub" class="status-sub" data-i18n="autoActive">Autopilot active</span>
+          </div>
+          <span id="menu-quarantine" class="pill" data-i18n-title="menuQuarantineTitle" title="Items in Desktop/_To_Delete">0</span>
+        </div>
+        <div class="divider"></div>
+
+        <button class="menu-btn primary" id="btn-open">
+          <span class="m-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <path d="M3 9h18" />
+            </svg>
+          </span>
+          <span class="m-label" data-i18n="menuOpen">Open Bento Cleaner</span>
+        </button>
+        <button class="menu-btn" id="btn-pause">
+          <span class="m-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="7" y="5" width="3" height="14" rx="1" />
+              <rect x="14" y="5" width="3" height="14" rx="1" />
+            </svg>
+          </span>
+          <span class="m-label" id="lbl-pause" data-i18n="menuPause">Pause autopilot</span>
+        </button>
+        <button class="menu-btn" id="btn-undo">
+          <span class="m-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 14 4 9l5-5" />
+              <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
+            </svg>
+          </span>
+          <span class="m-label" id="lbl-undo" data-i18n="menuUndo">Undo last move</span>
+        </button>
+        <button class="menu-btn" id="btn-clean">
+          <span class="m-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 6h18" />
+              <path d="M8 6V4h8v2" />
+              <path d="M19 6l-1 14H6L5 6" />
+              <path d="M10 11v6M14 11v6" />
+            </svg>
+          </span>
+          <span class="m-label" id="lbl-clean" data-i18n="menuEmptyDefault">Empty _To_Delete (0)</span>
+        </button>
+
+        <div class="divider"></div>
+
+        <button class="menu-btn" id="btn-desktop">
+          <span class="m-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="3" width="20" height="14" rx="2" />
+              <path d="M8 21h8M12 17v4" />
+            </svg>
+          </span>
+          <span class="m-label" data-i18n="menuDesktop">Open Desktop</span>
+        </button>
+        <button class="menu-btn" id="btn-downloads">
+          <span class="m-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v12" />
+              <path d="m7 10 5 5 5-5" />
+              <path d="M5 21h14" />
+            </svg>
+          </span>
+          <span class="m-label" data-i18n="menuDownloads">Open Downloads</span>
+        </button>
+        <button class="menu-btn" id="btn-logs">
+          <span class="m-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <path d="M14 2v6h6" />
+              <path d="M8 13h8M8 17h5" />
+            </svg>
+          </span>
+          <span class="m-label" data-i18n="menuLogs">Open Logs</span>
+        </button>
+
+        <div class="divider"></div>
+
+        <button class="menu-btn" id="btn-autostart">
+          <span class="m-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2v10" />
+              <path d="M18.4 6.6a9 9 0 1 1-12.77.04" />
+            </svg>
+          </span>
+          <span class="m-label" id="lbl-autostart" data-i18n="menuAutostartOff">Autostart: Off</span>
+        </button>
+        <button class="menu-btn danger" id="btn-quit">
+          <span class="m-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </span>
+          <span class="m-label" data-i18n="menuQuit">Quit</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ================= TOAST ================= -->
+    <div id="view-toast" class="view hidden">
+      <div class="bento-card toast-card" id="toast-box">
+        <div class="toast-body">
+          <div id="toast-badge" class="toast-badge"></div>
+          <div class="toast-info">
+            <div id="toast-title" class="toast-title" data-i18n="toastTitle">File moved</div>
+            <div id="toast-sub" class="toast-sub" data-i18n="toastSub">Destination</div>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div id="toast-progress" class="progress-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
