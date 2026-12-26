@@ -412,7 +412,7 @@ impl Paths {
         let installers = downloads.join("Installers");
 
         let local_base = dirs::data_local_dir().unwrap_or_else(|| home.join("AppData\\Local"));
-        let suite_root = local_base.join("BentoSuite");
+        let suite_root = local_base.join("Bento");
         let shared_dir = suite_root.join("_shared");
         let module_dir = suite_root.join("bento-cleaner");
         let data_dir = module_dir.join("data");
