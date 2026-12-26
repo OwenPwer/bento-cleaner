@@ -12,7 +12,7 @@ Part of the **Bento Suite** ecosystem by **OwenPers**.
 - **Smart Cache Clean:** Cleans `%TEMP%` and caches for Opera GX, Chrome, Edge, Discord, `pip`, and `npm` with active process warnings.
 - **VPN & Proxy Audit:** Detects third-party VPN clients across the Windows Registry and user directories with safe process termination and confirmation dialogs.
 - **Large Files Scanner:** Quickly locates forgotten files over 200 MB while filtering out Windows system folders, `AppData`, and GPU shader caches.
-- **Exclusions Whitelist (`_shared`):** User-configurable protected paths shared across the entire Bento Suite ecosystem (`%LOCALAPPDATA%\BentoSuite\_shared\exclusions.json`).
+- **Exclusions Whitelist (`_shared`):** User-configurable protected paths shared across the entire Bento Suite ecosystem (`%LOCALAPPDATA%\Bento\_shared\exclusions.json`).
 - **Smart Game Mode:** Automatically suppresses toast notifications when fullscreen or borderless fullscreen games are active.
 - **Bilingual UI:** Instant `EN / RU` switcher and single-click system tray menu.
 

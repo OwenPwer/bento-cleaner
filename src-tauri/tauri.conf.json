@@ -1,74 +1,82 @@
 {
-  "$schema": "https://tauri.app",
-  "productName": "Bento Cleaner",
-  "version": "0.1.0",
-  "identifier": "com.owenpers.bentocleaner",
-  "build": {
-    "beforeDevCommand": "npm run dev",
-    "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "npm run build",
-    "frontendDist": "../dist"
-  },
-  "app": {
-    "withGlobalTauri": true,
-    "windows": [
-      {
-        "label": "main",
-        "title": "Bento Cleaner",
-        "width": 720,
-        "height": 440,
-        "resizable": false,
-        "decorations": false,
-        "transparent": true,
-        "visible": false,
-        "center": true,
-        "shadow": false
-      },
-      {
-        "label": "menu",
-        "title": "Bento Cleaner Menu",
-        "width": 236,
-        "height": 324,
-        "resizable": false,
-        "decorations": false,
-        "transparent": true,
-        "alwaysOnTop": true,
-        "skipTaskbar": true,
-        "visible": false,
-        "shadow": false
-      },
-      {
-        "label": "toast",
-        "title": "Bento Cleaner Toast",
-        "width": 356,
-        "height": 78,
-        "resizable": false,
-        "decorations": false,
-        "transparent": true,
-        "alwaysOnTop": true,
-        "skipTaskbar": true,
-        "visible": false,
-        "shadow": false
-      }
-    ],
-    "security": {
-      "csp": null
-    }
-  },
-  "bundle": {
-    "active": true,
-    "targets": "all",
-    "windows": {
-      "nsis": {
-        "installMode": "currentUser"
-      }
-    },
-    "icon": [
-      "icons/32x32.png",
-      "icons/128x128.png",
-      "icons/128x128@2x.png",
-      "icons/icon.icns",
-      "icons/icon.ico"
-    ]
-  }
+    "$schema":  "https://tauri.app",
+    "productName":  "Bento Cleaner",
+    "version":  "0.1.0",
+    "identifier":  "com.owenpers.bentocleaner",
+    "build":  {
+                  "beforeDevCommand":  "npm run dev",
+                  "devUrl":  "http://localhost:1420",
+                  "beforeBuildCommand":  "npm run build",
+                  "frontendDist":  "../dist"
+              },
+    "app":  {
+                "withGlobalTauri":  true,
+                "windows":  [
+                                {
+                                    "label":  "main",
+                                    "title":  "Bento Cleaner",
+                                    "width":  720,
+                                    "height":  440,
+                                    "resizable":  false,
+                                    "decorations":  false,
+                                    "transparent":  true,
+                                    "visible":  false,
+                                    "center":  true,
+                                    "shadow":  false
+                                },
+                                {
+                                    "label":  "menu",
+                                    "title":  "Bento Cleaner Menu",
+                                    "width":  236,
+                                    "height":  324,
+                                    "resizable":  false,
+                                    "decorations":  false,
+                                    "transparent":  true,
+                                    "alwaysOnTop":  true,
+                                    "skipTaskbar":  true,
+                                    "visible":  false,
+                                    "shadow":  false
+                                },
+                                {
+                                    "label":  "toast",
+                                    "title":  "Bento Cleaner Toast",
+                                    "width":  356,
+                                    "height":  78,
+                                    "resizable":  false,
+                                    "decorations":  false,
+                                    "transparent":  true,
+                                    "alwaysOnTop":  true,
+                                    "skipTaskbar":  true,
+                                    "visible":  false,
+                                    "shadow":  false
+                                }
+                            ],
+                "security":  {
+                                 "csp":  null
+                             }
+            },
+    "bundle":  {
+                   "active":  true,
+                   "targets":  [
+                                   "nsis"
+                               ],
+                   "icon":  [
+                                "icons/32x32.png",
+                                "icons/128x128.png",
+                                "icons/128x128@2x.png",
+                                "icons/icon.icns",
+                                "icons/icon.ico"
+                            ],
+                   "windows":  {
+                                   "nsis":  {
+                                                "installMode":  "currentUser",
+                                                "installerIcon":  "icons/icon.ico",
+                                                "displayLanguageSelector":  true,
+                                                "languages":  [
+                                                                  "English",
+                                                                  "Russian"
+                                                              ]
+                                            }
+                               }
+               }
 }
