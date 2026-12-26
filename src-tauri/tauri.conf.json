@@ -28,7 +28,7 @@
                                     "label":  "menu",
                                     "title":  "Bento Cleaner Menu",
                                     "width":  236,
-                                    "height":  324,
+                                    "height":  206,
                                     "resizable":  false,
                                     "decorations":  false,
                                     "transparent":  true,
@@ -75,7 +75,8 @@
                                                 "languages":  [
                                                                   "English",
                                                                   "Russian"
-                                                              ]
+                                                              ],
+                                                "installerHooks":  "installer.nsh"
                                             }
                                }
                }
