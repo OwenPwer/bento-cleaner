@@ -585,8 +585,17 @@ fn send_toast(
             target_path: target.to_string_lossy().to_string(),
             accent: accent.to_string(),
         };
-        let _ = toast_win.show();
-        let _ = app.emit_to("toast", "show-toast", payload);
+        // Не всплываем поверх полноэкранных игр (QUNS_RUNNING_D3D_FULL_SCREEN = 3, QUNS_PRESENTATION_MODE = 4)
+        #[link(name = "shell32")]
+        extern "system" {
+            fn SHQueryUserNotificationState(pquns: *mut i32) -> i32;
+        }
+        let mut quns: i32 = 0;
+        let in_fullscreen_game = unsafe { SHQueryUserNotificationState(&mut quns) == 0 && (quns == 3 || quns == 4) };
+        if !in_fullscreen_game {
+            let _ = toast_win.show();
+            let _ = app.emit_to("toast", "show-toast", payload);
+        }
     }
 }
 
@@ -1014,7 +1023,7 @@ fn scan_folder_contents(dir: &Path) -> FolderScan {
             .and_then(|e| e.to_str())
             .unwrap_or("")
             .to_string();
-        if ["crdownload", "part", "tmp", "opdownload", "download"].contains(&ext.as_str()) {
+        if ["crdownload", "part", "bentopart", "tmp", "opdownload", "download"].contains(&ext.as_str()) {
             continue;
         }
         let Ok(meta) = entry.metadata() else {
@@ -1353,47 +1362,69 @@ fn sort_download_file(
             });
         }
     }
-    // 5. ZIP -> распаковка в Documents/My_Docs/Archives_Extracted
+    // 5. ZIP -> распаковка в Documents/My_Docs/Archives_Extracted (кроме крупных модов/прошивок с бинарниками)
     if ext == "zip" {
         if let Ok(file) = File::open(filepath) {
             if let Ok(mut archive) = zip::ZipArchive::new(file) {
-                let base = paths.documents.join("Archives_Extracted");
-                let _ = fs::create_dir_all(&base);
-                let mut extract_root = base.join(&stem);
-                let mut idx = 2usize;
-                while extract_root.exists() {
-                    extract_root = base.join(format!("{}_{}", stem, idx));
-                    idx += 1;
+                let mut should_extract = archive.len() <= 30;
+                if should_extract {
+                    let mut total_unpacked: u64 = 0;
+                    for i in 0..archive.len() {
+                        if let Ok(entry) = archive.by_index_raw(i) {
+                            total_unpacked = total_unpacked.saturating_add(entry.size());
+                            if total_unpacked > 500 * 1024 * 1024 {
+                                should_extract = false;
+                                break;
+                            }
+                            let entry_lower = entry.name().to_lowercase();
+                            if [".exe", ".dll", ".msi", ".iso", ".sys", ".jar", ".apk"]
+                                .iter()
+                                .any(|bin_ext| entry_lower.ends_with(bin_ext))
+                            {
+                                should_extract = false;
+                                break;
+                            }
+                        }
+                    }
                 }
-                if archive.extract(&extract_root).is_ok() {
-                    let arch_q = format!("ARCHIVE_{}", name);
-                    safe_move(
-                        paths,
-                        state_mutex,
-                        filepath,
-                        &paths.quarantine,
-                        Some(&arch_q),
-                        true,
-                    );
-                    return Some(ProcessedItem {
-                        kind: "zip",
-                        title: pick(
-                            lang,
-                            format!("Extracted: {}", stem),
-                            format!("Распаковано: {}", stem),
-                        ),
-                        subtitle: "My_Docs › Archives_Extracted".to_string(),
-                        target: extract_root,
-                        accent: "#7DCFFF",
-                    });
+                if should_extract {
+                    let base = paths.documents.join("Archives_Extracted");
+                    let _ = fs::create_dir_all(&base);
+                    let mut extract_root = base.join(&stem);
+                    let mut idx = 2usize;
+                    while extract_root.exists() {
+                        extract_root = base.join(format!("{}_{}", stem, idx));
+                        idx += 1;
+                    }
+                    if archive.extract(&extract_root).is_ok() {
+                        let arch_q = format!("ARCHIVE_{}", name);
+                        safe_move(
+                            paths,
+                            state_mutex,
+                            filepath,
+                            &paths.quarantine,
+                            Some(&arch_q),
+                            true,
+                        );
+                        return Some(ProcessedItem {
+                            kind: "zip",
+                            title: pick(
+                                lang,
+                                format!("Extracted: {}", stem),
+                                format!("Распаковано: {}", stem),
+                            ),
+                            subtitle: "My_Docs › Archives_Extracted".to_string(),
+                            target: extract_root,
+                            accent: "#7DCFFF",
+                        });
+                    }
+                    let _ = fs::remove_dir_all(&extract_root);
                 }
-                let _ = fs::remove_dir_all(&extract_root);
             }
         }
-        return None;
     }
-    // 6. Другие архивы -> My_Docs/Archives_Packed
-    if ["rar", "7z", "tar", "gz"].contains(&ext.as_str()) {
+    // 6. Другие архивы (и нераспакованные ZIP) -> My_Docs/Archives_Packed
+    if ["zip", "rar", "7z", "tar", "gz"].contains(&ext.as_str()) {
         if let Some(final_path) = safe_move(
             paths,
             state_mutex,
@@ -1529,7 +1560,7 @@ fn process_download_entry(app: &AppHandle, filepath: &Path) -> Option<ProcessedI
         .and_then(|e| e.to_str())
         .unwrap_or("")
         .to_lowercase();
-    if !is_dir && ["crdownload", "part", "tmp", "opdownload", "download", "ini"].contains(&ext.as_str())
+    if !is_dir && ["crdownload", "part", "bentopart", "tmp", "opdownload", "download", "ini"].contains(&ext.as_str())
     {
         return None;
     }
@@ -3615,11 +3646,19 @@ pub fn run() {
     let startup_paths = Paths::get();
     ensure_bento_layout(&startup_paths);
     let hub_mode = std::env::args().any(|a| a == "--hub-mode");
+    let show_on_start = std::env::args().any(|a| a == "--show");
     let startup_config = load_config(&startup_paths);
     let startup_lang = Lang::from_code(&startup_config.language);
     log_action(&startup_paths, "=== Bento Cleaner RUST/TAURI STARTED ===");
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(win) = app.get_webview_window("main") {
+                let _ = win.show();
+                let _ = win.unminimize();
+                let _ = win.set_focus();
+            }
+        }))
         .plugin(tauri_plugin_dialog::init())
         .manage(Mutex::new(AppState::new(startup_lang)))
         .invoke_handler(tauri::generate_handler![
@@ -3699,6 +3738,7 @@ pub fn run() {
 
             // Main window hides to tray instead of being destroyed.
             if let Some(main_win) = app.get_webview_window("main") {
+                if show_on_start { let _ = main_win.show(); let _ = main_win.set_focus(); }
                 let win_clone = main_win.clone();
                 main_win.on_window_event(move |event| {
                     if let WindowEvent::CloseRequested { api, .. } = event {
