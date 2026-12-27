@@ -29,7 +29,7 @@ const FILE_READY_TIMEOUT: Duration = Duration::from_secs(60);
 const DIR_READY_TIMEOUT: Duration = Duration::from_secs(180);
 /// Soft caps so a pathological folder can never hang the worker for minutes.
 const MAX_SCAN_FILES: usize = 25_000;
-const MAX_STABILITY_ITEMS: usize = 120_000;
+const MAX_STABILITY_ITEMS: usize = 10_000;
 
 /// Large files scanner threshold (strictly greater than 200 MB) and result cap.
 const LARGE_FILE_THRESHOLD: u64 = 200 * 1024 * 1024;
@@ -53,7 +53,7 @@ const VPN_KEYWORDS: &[&str] = &[
     "openvpn",
     "open vpn",
     "amnezia",
-    "outline",
+    "outline vpn", "outline client",
     "psiphon",
     "windscribe",
     "wind scribe",
@@ -62,7 +62,7 @@ const VPN_KEYWORDS: &[&str] = &[
     "nekoray",
     "v2ray",
     "hiddify",
-    "clash",
+    "clash verge", "clash for windows", "clash nyanpasu", "clashx",
     "tunnelbear",
     "tunnel bear",
     "hidemyname",
@@ -692,7 +692,7 @@ fn wait_until_folder_ready(path: &Path) -> bool {
     };
     let mut last_change = Instant::now();
     while start.elapsed() < DIR_READY_TIMEOUT {
-        thread::sleep(READY_POLL);
+        thread::sleep(Duration::from_millis(450));
         let Some(cur) = dir_signature(path) else {
             return false;
         };
@@ -1978,8 +1978,10 @@ fn scan_desktop_report(paths: &Paths) -> SweepReport {
 }
 
 #[tauri::command]
-async fn scan_desktop() -> SweepReport {
-    scan_desktop_report(&Paths::get())
+async fn scan_desktop() -> Result<SweepReport, String> {
+    tauri::async_runtime::spawn_blocking(|| scan_desktop_report(&Paths::get()))
+        .await
+        .map_err(|e| format!("Scan task failed: {}", e))
 }
 
 /// Moves only the selected Desktop items. `selected == None` means "everything".
@@ -2427,13 +2429,38 @@ fn uninstall_vpn(app: AppHandle, location: String) -> Result<(), String> {
         ));
     }
 
-    let mut cmd = Command::new("cmd");
-    cmd.args(["/C", uninstall.as_str()]);
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        cmd.creation_flags(CREATE_NO_WINDOW);
+    let (exe_path, extra_args) = if let Some(rest) = uninstall.strip_prefix('"') {
+        if let Some((quoted_exe, tail)) = rest.split_once('"') {
+            (quoted_exe.trim().to_string(), tail.trim().to_string())
+        } else {
+            (uninstall.trim_matches('"').to_string(), String::new())
+        }
+    } else if let Some(idx) = uninstall.to_lowercase().find(".exe") {
+        let split_at = idx + 4;
+        let exe = uninstall[..split_at].trim().to_string();
+        let tail = uninstall[split_at..].trim().to_string();
+        (exe, tail)
+    } else {
+        let mut parts = uninstall.splitn(2, char::is_whitespace);
+        (
+            parts.next().unwrap_or("").to_string(),
+            parts.next().unwrap_or("").trim().to_string(),
+        )
+    };
+
+    if exe_path.is_empty() {
+        return Err(pick(
+            lang,
+            "Invalid uninstaller executable".to_string(),
+            "Некорректный путь деинсталлятора".to_string(),
+        ));
+    }
+
+    let mut cmd = Command::new(&exe_path);
+    if !extra_args.is_empty() {
+        for arg in extra_args.split_whitespace() {
+            cmd.arg(arg);
+        }
     }
     cmd.spawn().map_err(|e| {
         pick(
@@ -2836,8 +2863,10 @@ fn check_running_apps() -> Vec<String> {
 }
 
 #[tauri::command]
-async fn scan_cache() -> CacheReport {
-    build_cache_report(&cache_specs())
+async fn scan_cache() -> Result<CacheReport, String> {
+    tauri::async_runtime::spawn_blocking(|| build_cache_report(&cache_specs()))
+        .await
+        .map_err(|e| format!("Scan task failed: {}", e))
 }
 
 #[tauri::command]

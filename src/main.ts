@@ -197,8 +197,9 @@ const SWEEP_ICONS: Record<string, { icon: string; cls: string }> = {
   vid: { icon: ICONS.vid, cls: "vid" },
   aud: { icon: ICONS.aud, cls: "aud" },
   code: { icon: ICONS.code, cls: "code" },
-  archive: { icon: ICONS.zip, cls: "archive" },
-  junk: { icon: ICONS.trash, cls: "junk" },
+  archive: { icon: ICONS.archive, cls: "archive" },
+  junk: { icon: ICONS.junk, cls: "junk" },
+  app: { icon: ICONS.app, cls: "app" },
 };
 
 // ============================================================================
@@ -310,6 +311,7 @@ const STRINGS: Record<Lang, Record<string, string>> = {
     summaryLine: "{items} · {size}",
     footerQuarantineLink: "_To_Delete: {items} · Empty",
     footerQuarantineTitle: "Empty _To_Delete (move to Recycle Bin)",
+    exclBtnLabel: "Exclusions:",
     exclBtnTitle: "Exclusions",
     exclTitle: "Exclusions",
     exclDesc: "Folders and files here are never scanned, moved or cleaned.",
@@ -440,6 +442,7 @@ const STRINGS: Record<Lang, Record<string, string>> = {
     summaryLine: "{items} · {size}",
     footerQuarantineLink: "_To_Delete: {items} · Очистить",
     footerQuarantineTitle: "Очистить _To_Delete (в корзину)",
+    exclBtnLabel: "Исключения:",
     exclBtnTitle: "Исключения",
     exclTitle: "Исключения",
     exclDesc: "Папки и файлы отсюда никогда не сканируются, не перемещаются и не очищаются.",
@@ -736,13 +739,13 @@ function initMenu(): void {
   el("btn-pause").addEventListener("click", () => void runMenuAction("toggle_pause"));
   el("btn-undo").addEventListener("click", () => void runMenuAction("undo_last"));
   el("btn-clean").addEventListener("click", () => void runMenuAction("clean_quarantine"));
-  el("btn-desktop").addEventListener("click", () =>
+  document.getElementById("btn-desktop")?.addEventListener("click", () =>
     void runMenuAction("open_folder", { kind: "desktop" })
   );
-  el("btn-downloads").addEventListener("click", () =>
+  document.getElementById("btn-downloads")?.addEventListener("click", () =>
     void runMenuAction("open_folder", { kind: "downloads" })
   );
-  el("btn-logs").addEventListener("click", () =>
+  document.getElementById("btn-logs")?.addEventListener("click", () =>
     void runMenuAction("open_folder", { kind: "logs" })
   );
   el("btn-autostart").addEventListener("click", () => void runMenuAction("toggle_autostart"));
@@ -759,10 +762,14 @@ function initMenu(): void {
   void listen("refresh-menu", () => {
     void refreshMenu();
   });
+  void listen<string>("language-changed", (event) => {
+    const next: Lang = event.payload === "ru" ? "ru" : "en";
+    if (next !== lang) applyLanguage(next);
+    void refreshMenu();
+  }).catch((err) => console.error("[bento] menu language listener failed:", err));
   window.addEventListener("focus", () => {
     void refreshMenu();
   });
-  onLangChange(() => void refreshMenu());
   void refreshMenu();
 }
 
@@ -867,7 +874,7 @@ function initToast(): void {
 function initMain(): void {
   el("view-main").classList.remove("hidden");
 
-  el("win-min").addEventListener("click", () => {
+  document.getElementById("win-min")?.addEventListener("click", () => {
     void currentWin.minimize().catch((err) => console.error("[bento] minimize failed:", err));
   });
   el("win-close").addEventListener("click", () => {
@@ -887,7 +894,7 @@ function initMain(): void {
     if (!footerStatus) return;
     const st = footerStatus;
     const dot = el<HTMLSpanElement>("main-dot");
-    dot.className = st.paused ? "dot paused" : "dot active";
+    dot.className = st.paused ? "bento-pulse paused" : "bento-pulse";
     dot.title = st.paused ? t("autoPaused") : t("autoActive");
     const qText = el<HTMLSpanElement>("quarantine-text");
     if (qText) {
@@ -983,7 +990,7 @@ function initMain(): void {
         const checked = selectedSweepPaths.has(item.path) ? "checked" : "";
         return `<label class="row sweep-row" title="${esc(item.path)}">
   <input type="checkbox" data-sweep-path="${esc(item.path)}" ${checked} />
-  <div class="row-icon ${meta.cls}">${meta.icon}</div>
+  <div class="item-icon ${meta.cls}">${meta.icon}</div>
   <div class="row-main">
     <div class="row-title">${esc(item.name)}</div>
     <div class="row-sub">${esc(sweepReason(item))}</div>
@@ -1123,7 +1130,7 @@ function initMain(): void {
           : `<button class="mini-btn" data-reveal="${esc(finding.location)}">${esc(t("vpnOpen"))}</button>
              <button class="mini-btn danger" data-delete="${esc(finding.location)}">${esc(t("vpnDelete"))}</button>`;
         return `<div class="row" title="${esc(finding.location)}">
-  <div class="row-icon ${iconClass}">${icon}</div>
+  <div class="item-icon ${iconClass}">${icon}</div>
   <div class="row-main">
     <div class="row-title">${esc(finding.name)}</div>
     <div class="row-sub">${esc(finding.location)}</div>
@@ -1347,7 +1354,7 @@ function initMain(): void {
           entry.exists && entry.files > 0 ? t("cacheFilesCount", { n: entry.files }) : "";
         return `<label class="${rowClass}" title="${esc(entry.path)}">
   <input type="checkbox" data-cache-id="${esc(entry.id)}" ${checked} ${disabled} />
-  <div class="row-icon cache">${icon}</div>
+  <div class="item-icon cache">${icon}</div>
   <div class="row-main">
     <div class="row-title">${esc(label)}</div>
     <div class="row-sub">${esc(pathLabel)}</div>
@@ -1530,7 +1537,7 @@ function initMain(): void {
     largeList.innerHTML = report.items
       .map(
         (item) => `<div class="row large-row" title="${esc(item.path)}">
-  <div class="row-icon archive">${ICONS.box}</div>
+  <div class="item-icon archive">${ICONS.box}</div>
   <div class="row-main">
     <div class="row-title">${esc(item.name)}</div>
     <div class="row-sub">${esc(item.path)} · ${esc(t("largeModified", { date: item.modified }))}</div>
@@ -1729,6 +1736,13 @@ function initMain(): void {
     document.querySelectorAll<HTMLElement>(".tab-panel").forEach((panel) => {
       panel.classList.toggle("active", panel.id === `tab-${id}`);
     });
+    const footer = document.getElementById("quarantine-footer");
+    const footerSlot = document.querySelector<HTMLElement>(
+      `#tab-${id} [data-footer-slot]`
+    );
+    if (footer && footerSlot && footer.parentElement !== footerSlot) {
+      footerSlot.appendChild(footer);
+    }
     if (id === "vpn" && !vpnLoaded && !vpnBusy) {
       void runVpn();
     }
@@ -1773,6 +1787,7 @@ function initMain(): void {
   setSummary("cache", { key: "summaryIdle" });
   setSummary("large", { key: "summaryIdle" });
   selectTab("sweep");
+  void refreshExclusions();
   void loadSweep();
   void refreshFooter();
   window.setInterval(() => void refreshFooter(), 4000);

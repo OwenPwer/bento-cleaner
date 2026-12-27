@@ -15,8 +15,8 @@
                                 {
                                     "label":  "main",
                                     "title":  "Bento Cleaner",
-                                    "width":  720,
-                                    "height":  440,
+                                    "width": 780,
+                                    "height": 480,
                                     "resizable":  false,
                                     "decorations":  false,
                                     "transparent":  true,
