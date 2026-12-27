@@ -1,39 +1,33 @@
 # Bento Cleaner
 
-A lightweight, minimalist Windows cleanup utility and real-time Downloads autopilot built with **Rust** and **Tauri v2** in the **Soft Bento** design language.
+Background tray utility for Windows 10/11 that sorts incoming downloads, sweeps Desktop clutter, cleans app caches, and audits leftover VPN/proxy traces. Built with Rust, Tauri v2, and Vanilla TypeScript.
 
-Part of the **Bento Suite** ecosystem by **OwenPers**.
+![Bento Cleaner Preview](docs/preview.png)
 
-## Features
+## Footprint & Specs
 
-- **Downloads Autopilot:** Watches your `Downloads` folder in the background with zero CPU idle overhead. Automatically sorts files into clean English directories (`Pictures`, `Videos`, `Music`, `Documents/My_Docs`, `Downloads/Installers`), converts `.webp`/`.avif` to `.png`, extracts `.zip` archives, detects SHA-256 duplicates, and groups batch notifications.
-- **Smart Folder Sorting & Auto-Rename:** Analyzes incoming folders by content and automatically renames generic template names (`New folder`, `Новая папка`, etc.) based on their contents.
-- **Desktop Sweep:** Preview and organize Desktop clutter with checkboxes while keeping protected folders untouched.
-- **Smart Cache Clean:** Cleans `%TEMP%` and caches for Opera GX, Chrome, Edge, Discord, `pip`, and `npm` with active process warnings.
-- **VPN & Proxy Audit:** Detects third-party VPN clients across the Windows Registry and user directories with safe process termination and confirmation dialogs.
-- **Large Files Scanner:** Quickly locates forgotten files over 200 MB while filtering out Windows system folders, `AppData`, and GPU shader caches.
-- **Exclusions Whitelist (`_shared`):** User-configurable protected paths shared across the entire Bento Suite ecosystem (`%LOCALAPPDATA%\Bento\_shared\exclusions.json`).
-- **Smart Game Mode:** Automatically suppresses toast notifications when fullscreen or borderless fullscreen games are active.
-- **Bilingual UI:** Instant `EN / RU` switcher and single-click system tray menu.
+- **Binary size:** 15,4 MB (ento-cleaner.exe), NSIS installer: 3,6 MB
+- **Stack:** Rust (
+otify, sha2, image, zip, winreg, 	rash), Tauri v2, Vanilla TS/CSS
+- **Install path:** %LOCALAPPDATA%\Bento\bento-cleaner\ (respects global whitelist in %LOCALAPPDATA%\Bento\_shared\exclusions.json)
 
-## Tech Stack
+## What it does
 
-- **Backend:** Rust, Tauri v2, `notify`, `walkdir`, `winreg`, `image`, `trash`, `sha2`
-- **Frontend:** Vanilla TypeScript, HTML5, CSS3 (Soft Bento UI)
+- **Downloads Autopilot:** Watches Downloads via 
+otify, waits 1.2s for file stability, skips active partial downloads (.crdownload, .part, .bentopart), deduplicates via SHA-256, converts .webp/.avif to .png, unpacks small .zip archives (skips archives over 30 files, 500 MB unpacked, or containing .exe/.dll/.msi/.iso), and routes files into categorized folders. Suppresses toast notifications automatically when SHQueryUserNotificationState reports a fullscreen D3D game.
+- **Desktop Sweep:** Scans the Desktop and moves shortcuts to _Shortcuts, documents/media into user folders, and leftover files into _To_Delete quarantine with single-step Undo.
+- **Smart Cache:** Measures and cleans %TEMP%, browser caches (Chrome, Edge, Opera GX), Discord, pip, 
+pm, and stale partial downloads older than 48 hours. Warns if target browsers are currently running.
+- **VPN & Proxy Audit:** Scans HKCU/HKLM Uninstall registry keys and user directories for leftover third-party VPN/proxy clients while ignoring games and zapret/winws.
+- **Large Files Scanner:** Finds files over 200 MB in the user profile or C:\ and moves selected items to _To_Delete.
 
-## Build from Source
+## Installation
 
-### Prerequisites
-- [Node.js](https://nodejs.org) (LTS)
-- [Rust](https://rust-lang.org) & Visual Studio C++ Build Tools
+Download Bento Cleaner_0.1.1_x64-setup.exe or the standalone ento-cleaner.exe from [Releases](https://github.com).
 
-### Commands
-```bash
+## Build from source
+
+```powershell
 npm install
 npm run tauri build
 ```
-The compiled standalone executable will be located at `src-tauri/target/release/bento-cleaner.exe`.
-
-## License
-
-MIT © [OwenPers](https://github.com/OwenPwer)
